@@ -244,6 +244,139 @@
       70% { transform: scale(1.05); }
       100% { transform: scale(1); opacity: 1; }
     }
+
+    .lottery.drawing {
+      animation: lotteryPulse .22s ease-in-out infinite alternate;
+    }
+
+    .drawing-emoji {
+      font-size: 46px;
+      animation: shuffle .18s ease-in-out infinite alternate;
+      filter: drop-shadow(0 8px 12px rgba(8,42,92,.12));
+    }
+
+    .drawing-text {
+      margin-top: 12px;
+      color: var(--navy);
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: .04em;
+    }
+
+    @keyframes lotteryPulse {
+      from {
+        transform: scale(.992);
+        box-shadow: inset 0 0 0 rgba(51,221,208,0);
+      }
+      to {
+        transform: scale(1.008);
+        box-shadow: inset 0 0 28px rgba(51,221,208,.12);
+      }
+    }
+
+    @keyframes shuffle {
+      from { transform: translateY(-2px) rotate(-4deg) scale(.96); }
+      to   { transform: translateY(2px) rotate(4deg) scale(1.04); }
+    }
+
+    @media (max-width: 520px) {
+      body {
+        align-items: flex-start;
+        padding: 14px 10px 20px;
+      }
+
+      .brand {
+        margin-bottom: 10px;
+        font-size: 15px;
+      }
+
+      .brand-mark {
+        width: 30px;
+        height: 30px;
+      }
+
+      .card {
+        border-radius: 24px;
+        padding: 22px 16px 18px;
+      }
+
+      .eyebrow {
+        margin-top: 0;
+        font-size: 11px;
+      }
+
+      h1 {
+        font-size: 34px;
+      }
+
+      .lead {
+        margin: 8px auto 16px;
+        line-height: 1.6;
+        font-size: 13px;
+      }
+
+      .lottery {
+        min-height: 198px;
+        border-radius: 20px;
+        padding: 18px 14px;
+      }
+
+      .before .emoji {
+        font-size: 48px;
+      }
+
+      .before p {
+        margin-top: 8px;
+        font-size: 13px;
+      }
+
+      .mission-icon {
+        margin-top: 10px;
+        font-size: 34px;
+      }
+
+      .mission {
+        margin: 8px auto 5px;
+        font-size: 20px;
+        line-height: 1.45;
+      }
+
+      .points {
+        margin-top: 4px;
+        font-size: 14px;
+      }
+
+      .primary,
+      .complete {
+        margin-top: 12px;
+        padding: 14px 16px;
+        border-radius: 15px;
+      }
+
+      .done {
+        margin-top: 12px;
+        padding: 13px;
+      }
+
+      .stats {
+        gap: 8px;
+        margin-top: 10px;
+      }
+
+      .stat {
+        padding: 10px 6px;
+        border-radius: 14px;
+      }
+
+      .stat-value {
+        font-size: 17px;
+      }
+
+      .footer {
+        margin-top: 10px;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -261,10 +394,15 @@
         小さな行動から、ゆるく徳を積む。
       </p>
 
-      <div class="lottery">
+      <div class="lottery" id="lottery">
         <div class="before" id="before">
           <div class="emoji">🙏</div>
           <p>今日の徳は、まだ決まっていません。</p>
+        </div>
+
+        <div id="drawing" style="display:none;">
+          <div class="drawing-emoji" id="drawingEmoji">✨</div>
+          <div class="drawing-text">今日の徳を選んでいます…</div>
         </div>
 
         <div class="result" id="result">
@@ -291,7 +429,7 @@
       </div>
     </section>
 
-    <p class="footer">AI試作所 Prototype 001 / Ver.0.1</p>
+    <p class="footer">AI試作所 Prototype 001 / Ver.0.2</p>
   </main>
 
   <script>
@@ -321,7 +459,10 @@
     const today = new Date().toLocaleDateString("sv-SE");
     const storageKey = `toku-gacha-${today}`;
 
+    const lottery = document.getElementById("lottery");
     const before = document.getElementById("before");
+    const drawing = document.getElementById("drawing");
+    const drawingEmoji = document.getElementById("drawingEmoji");
     const result = document.getElementById("result");
     const mission = document.getElementById("mission");
     const missionIcon = document.getElementById("missionIcon");
@@ -343,6 +484,8 @@
 
     function showMission(data) {
       todaysMission = data;
+      lottery.classList.remove("drawing");
+      drawing.style.display = "none";
       before.style.display = "none";
       result.style.display = "block";
       result.classList.remove("spark");
@@ -365,14 +508,53 @@
     }
 
     function drawMission() {
-      const index = Math.floor(Math.random() * missions.length);
-      const picked = { ...missions[index], completed: false };
-      localStorage.setItem(storageKey, JSON.stringify(picked));
-      showMission(picked);
+      drawButton.disabled = true;
+      drawButton.style.opacity = ".72";
+      drawButton.textContent = "抽選中…";
+
+      before.style.display = "none";
+      result.style.display = "none";
+      drawing.style.display = "block";
+      lottery.classList.add("drawing");
+
+      const shuffleIcons = ["✨", "🙏", "🌱", "🌟", "🤝", "💫", "🍀"];
+      let shuffleCount = 0;
+
+      const shuffleTimer = setInterval(() => {
+        drawingEmoji.textContent =
+          shuffleIcons[Math.floor(Math.random() * shuffleIcons.length)];
+        shuffleCount++;
+      }, 110);
+
+      if ("vibrate" in navigator) {
+        navigator.vibrate([35, 25, 35]);
+      }
+
+      setTimeout(() => {
+        clearInterval(shuffleTimer);
+
+        const index = Math.floor(Math.random() * missions.length);
+        const picked = { ...missions[index], completed: false };
+        localStorage.setItem(storageKey, JSON.stringify(picked));
+
+        showMission(picked);
+
+        drawButton.textContent = "今日の徳を引く";
+        drawButton.style.opacity = "1";
+        drawButton.disabled = false;
+
+        if ("vibrate" in navigator) {
+          navigator.vibrate(45);
+        }
+      }, 850);
     }
 
     function completeMission() {
       if (!todaysMission || todaysMission.completed) return;
+
+      if ("vibrate" in navigator) {
+        navigator.vibrate([30, 35, 70]);
+      }
 
       todaysMission.completed = true;
       localStorage.setItem(storageKey, JSON.stringify(todaysMission));
