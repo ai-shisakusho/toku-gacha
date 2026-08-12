@@ -377,6 +377,157 @@
       }
     }
 
+
+    .level-card,
+    .history-card {
+      margin-top: 12px;
+      padding: 15px;
+      border-radius: 18px;
+      background: rgba(255,255,255,.82);
+      border: 1px solid rgba(12,60,122,.08);
+      text-align: left;
+    }
+
+    .level-head,
+    .history-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .level-label,
+    .history-head {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .level-name {
+      margin-top: 3px;
+      color: var(--navy);
+      font-size: 17px;
+      font-weight: 900;
+    }
+
+    .level-next {
+      flex: 0 0 auto;
+      padding: 6px 9px;
+      border-radius: 999px;
+      background: #fff3d4;
+      color: #9a6100;
+      font-size: 11px;
+      font-weight: 900;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 9px;
+      margin-top: 12px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #e7eef7;
+    }
+
+    .progress-bar {
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--cyan), var(--orange));
+      transition: width .45s ease;
+    }
+
+    .history-count {
+      font-size: 11px;
+      font-weight: 800;
+      color: #94a3b5;
+    }
+
+    .history-list {
+      margin-top: 8px;
+    }
+
+    .history-item {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 9px;
+      align-items: center;
+      padding: 10px 0;
+      border-top: 1px solid rgba(12,60,122,.07);
+    }
+
+    .history-item:first-child {
+      border-top: 0;
+    }
+
+    .history-date {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .history-mission {
+      min-width: 0;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+
+    .history-points {
+      color: #9a6100;
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .history-empty {
+      padding: 9px 0 2px;
+      color: #94a3b5;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 520px) {
+      .stats {
+        gap: 6px;
+      }
+
+      .stat {
+        padding: 9px 4px;
+      }
+
+      .stat-label {
+        font-size: 10px;
+      }
+
+      .stat-value {
+        font-size: 15px;
+      }
+
+      .level-card,
+      .history-card {
+        margin-top: 9px;
+        padding: 12px;
+        border-radius: 15px;
+      }
+
+      .level-name {
+        font-size: 15px;
+      }
+
+      .history-item {
+        grid-template-columns: auto 1fr auto;
+        gap: 7px;
+        padding: 8px 0;
+      }
+
+      .history-mission {
+        font-size: 11px;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -423,13 +574,40 @@
           <div class="stat-value"><span id="totalPoints">0</span> 徳</div>
         </div>
         <div class="stat">
+          <div class="stat-label">連続達成</div>
+          <div class="stat-value">🔥 <span id="streakDays">0</span> 日</div>
+        </div>
+        <div class="stat">
           <div class="stat-label">達成日数</div>
           <div class="stat-value"><span id="completedDays">0</span> 日</div>
         </div>
       </div>
+
+      <section class="level-card">
+        <div class="level-head">
+          <div>
+            <div class="level-label">徳レベル</div>
+            <div class="level-name"><span id="levelNumber">Lv.1</span> <span id="levelName">徳のたまご</span></div>
+          </div>
+          <div class="level-next" id="levelNext">あと50徳</div>
+        </div>
+        <div class="progress-track" aria-label="次の徳レベルまでの進捗">
+          <div class="progress-bar" id="progressBar"></div>
+        </div>
+      </section>
+
+      <section class="history-card">
+        <div class="history-head">
+          <span>最近積んだ徳</span>
+          <span class="history-count" id="historyCount">0件</span>
+        </div>
+        <div id="historyList" class="history-list">
+          <div class="history-empty">まだ履歴はありません。今日から積んでいこう。</div>
+        </div>
+      </section>
     </section>
 
-    <p class="footer">AI試作所 Prototype 001 / Ver.0.2</p>
+    <p class="footer">AI試作所 Prototype 001 / Ver.0.3</p>
   </main>
 
   <script>
@@ -472,14 +650,187 @@
     const doneMessage = document.getElementById("doneMessage");
     const totalPointsEl = document.getElementById("totalPoints");
     const completedDaysEl = document.getElementById("completedDays");
+    const streakDaysEl = document.getElementById("streakDays");
+    const levelNumberEl = document.getElementById("levelNumber");
+    const levelNameEl = document.getElementById("levelName");
+    const levelNextEl = document.getElementById("levelNext");
+    const progressBarEl = document.getElementById("progressBar");
+    const historyListEl = document.getElementById("historyList");
+    const historyCountEl = document.getElementById("historyCount");
 
     let todaysMission = null;
 
+    const levels = [
+      { level: 1, min: 0, max: 49, name: "徳のたまご" },
+      { level: 2, min: 50, max: 99, name: "徳ビギナー" },
+      { level: 3, min: 100, max: 299, name: "徳人" },
+      { level: 4, min: 300, max: 599, name: "徳上手" },
+      { level: 5, min: 600, max: 999, name: "徳マスター" },
+      { level: 6, min: 1000, max: Infinity, name: "徳仙人" }
+    ];
+
+    function dateToLocalISO(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function getHistory() {
+      try {
+        return JSON.parse(localStorage.getItem("toku-history") || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHistory(history) {
+      localStorage.setItem("toku-history", JSON.stringify(history));
+    }
+
+    function migrateHistoryFromDailyKeys() {
+      const history = getHistory();
+      const existingDates = new Set(history.map(item => item.date));
+      let changed = false;
+
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key || !key.startsWith("toku-gacha-")) continue;
+
+        try {
+          const data = JSON.parse(localStorage.getItem(key));
+          if (!data || !data.completed) continue;
+
+          const date = key.replace("toku-gacha-", "");
+          if (existingDates.has(date)) continue;
+
+          history.push({
+            date,
+            mission: data.text || "一善を達成",
+            points: Number(data.points || 0),
+            icon: data.icon || "✨"
+          });
+
+          existingDates.add(date);
+          changed = true;
+        } catch {}
+      }
+
+      if (changed) {
+        history.sort((a, b) => b.date.localeCompare(a.date));
+        saveHistory(history);
+      }
+
+      return history;
+    }
+
+    function calculateStreak(history) {
+      const dates = [...new Set(history.map(item => item.date))].sort().reverse();
+      if (dates.length === 0) return 0;
+
+      const todayDate = new Date();
+      const todayIso = dateToLocalISO(todayDate);
+
+      const yesterdayDate = new Date(todayDate);
+      yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+      const yesterdayIso = dateToLocalISO(yesterdayDate);
+
+      if (dates[0] !== todayIso && dates[0] !== yesterdayIso) {
+        return 0;
+      }
+
+      let streak = 1;
+      let cursor = new Date(`${dates[0]}T12:00:00`);
+
+      for (let i = 1; i < dates.length; i++) {
+        const expected = new Date(cursor);
+        expected.setDate(expected.getDate() - 1);
+        const expectedIso = dateToLocalISO(expected);
+
+        if (dates[i] === expectedIso) {
+          streak++;
+          cursor = expected;
+        } else {
+          break;
+        }
+      }
+
+      return streak;
+    }
+
+    function getLevel(total) {
+      return levels.find(item => total >= item.min && total <= item.max) || levels[levels.length - 1];
+    }
+
+    function renderLevel(total) {
+      const current = getLevel(total);
+      levelNumberEl.textContent = `Lv.${current.level}`;
+      levelNameEl.textContent = current.name;
+
+      if (!Number.isFinite(current.max)) {
+        levelNextEl.textContent = "最高ランク";
+        progressBarEl.style.width = "100%";
+        return;
+      }
+
+      const nextMin = current.max + 1;
+      const remaining = Math.max(0, nextMin - total);
+      const range = nextMin - current.min;
+      const progress = Math.max(0, Math.min(100, ((total - current.min) / range) * 100));
+
+      levelNextEl.textContent = `あと${remaining}徳`;
+      progressBarEl.style.width = `${progress}%`;
+    }
+
+    function renderHistory(history) {
+      const sorted = [...history].sort((a, b) => b.date.localeCompare(a.date));
+      historyCountEl.textContent = `${sorted.length}件`;
+
+      if (sorted.length === 0) {
+        historyListEl.innerHTML =
+          '<div class="history-empty">まだ履歴はありません。今日から積んでいこう。</div>';
+        return;
+      }
+
+      historyListEl.innerHTML = sorted.slice(0, 5).map(item => {
+        const dateLabel = item.date.slice(5).replace("-", "/");
+        return `
+          <div class="history-item">
+            <div class="history-date">${dateLabel}</div>
+            <div class="history-mission">${item.icon || "✨"} ${item.mission}</div>
+            <div class="history-points">+${item.points}徳</div>
+          </div>
+        `;
+      }).join("");
+    }
+
     function loadStats() {
-      const total = Number(localStorage.getItem("toku-total") || 0);
-      const days = Number(localStorage.getItem("toku-days") || 0);
+      const history = migrateHistoryFromDailyKeys();
+
+      // 既存バージョンの累計値はそのまま引き継ぐ。
+      let total = Number(localStorage.getItem("toku-total") || 0);
+      let days = Number(localStorage.getItem("toku-days") || 0);
+
+      // 履歴の方が多い場合のみ補正する。
+      const historyTotal = history.reduce((sum, item) => sum + Number(item.points || 0), 0);
+      const historyDays = new Set(history.map(item => item.date)).size;
+
+      if (historyTotal > total) {
+        total = historyTotal;
+        localStorage.setItem("toku-total", total);
+      }
+
+      if (historyDays > days) {
+        days = historyDays;
+        localStorage.setItem("toku-days", days);
+      }
+
       totalPointsEl.textContent = total;
       completedDaysEl.textContent = days;
+      streakDaysEl.textContent = calculateStreak(history);
+
+      renderLevel(total);
+      renderHistory(history);
     }
 
     function showMission(data) {
@@ -566,6 +917,18 @@
 
       localStorage.setItem("toku-total", newTotal);
       localStorage.setItem("toku-days", newDays);
+
+      const history = getHistory();
+      if (!history.some(item => item.date === today)) {
+        history.push({
+          date: today,
+          mission: todaysMission.text,
+          points: todaysMission.points,
+          icon: todaysMission.icon
+        });
+        history.sort((a, b) => b.date.localeCompare(a.date));
+        saveHistory(history);
+      }
 
       loadStats();
       completeButton.style.display = "none";
