@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#082a5c" />
+  <title>徳積みガチャ</title>
+  <style>
+    :root {
+      --navy: #082a5c;
+      --navy-2: #0c3c7a;
+      --cyan: #33ddd0;
+      --orange: #ffad12;
+      --cream: #fffaf0;
+      --ink: #0d2442;
+      --muted: #69809c;
+      --white: #ffffff;
+      --shadow: 0 18px 45px rgba(7, 39, 82, 0.16);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 15% 10%, rgba(51,221,208,.16), transparent 26%),
+        radial-gradient(circle at 85% 18%, rgba(255,173,18,.16), transparent 24%),
+        linear-gradient(180deg, #f6fbff 0%, #edf6ff 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 16px;
+    }
+
+    .app {
+      width: min(100%, 430px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      margin-bottom: 18px;
+      color: var(--navy);
+      font-weight: 800;
+      letter-spacing: .04em;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--navy);
+      color: var(--orange);
+      box-shadow: 0 7px 18px rgba(8,42,92,.16);
+    }
+
+    .card {
+      position: relative;
+      overflow: hidden;
+      background: rgba(255,255,255,.94);
+      border: 1px solid rgba(13,67,125,.08);
+      border-radius: 28px;
+      padding: 30px 24px 24px;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 6px;
+      background: linear-gradient(90deg, var(--cyan), var(--orange));
+    }
+
+    .eyebrow {
+      margin: 2px 0 6px;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: .11em;
+      color: var(--muted);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(29px, 9vw, 39px);
+      color: var(--navy);
+      letter-spacing: .02em;
+    }
+
+    .lead {
+      margin: 10px auto 24px;
+      max-width: 310px;
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: 14px;
+    }
+
+    .lottery {
+      min-height: 238px;
+      border-radius: 22px;
+      border: 1px dashed rgba(12,60,122,.18);
+      background: linear-gradient(160deg, #f9fcff, #f4fbfb);
+      padding: 26px 18px;
+      display: grid;
+      place-items: center;
+    }
+
+    .before .emoji {
+      font-size: 58px;
+      filter: drop-shadow(0 8px 12px rgba(8,42,92,.10));
+    }
+
+    .before p {
+      margin: 12px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .result {
+      display: none;
+      width: 100%;
+    }
+
+    .rarity {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: #fff3d4;
+      color: #9a6100;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .mission-icon {
+      margin-top: 15px;
+      font-size: 40px;
+    }
+
+    .mission {
+      margin: 12px auto 8px;
+      font-size: 22px;
+      line-height: 1.55;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .points {
+      display: inline-block;
+      margin-top: 7px;
+      color: #9a6100;
+      font-weight: 900;
+      font-size: 15px;
+    }
+
+    button {
+      width: 100%;
+      border: 0;
+      border-radius: 16px;
+      padding: 16px 18px;
+      font: inherit;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform .16s ease, opacity .16s ease, box-shadow .16s ease;
+    }
+
+    button:active { transform: scale(.985); }
+
+    .primary {
+      margin-top: 18px;
+      color: white;
+      background: linear-gradient(135deg, var(--navy-2), var(--navy));
+      box-shadow: 0 10px 24px rgba(8,42,92,.22);
+    }
+
+    .complete {
+      display: none;
+      margin-top: 18px;
+      color: #063f3b;
+      background: linear-gradient(135deg, #6af1e5, var(--cyan));
+      box-shadow: 0 10px 24px rgba(51,221,208,.26);
+    }
+
+    .done {
+      display: none;
+      margin-top: 18px;
+      padding: 15px;
+      border-radius: 16px;
+      background: #ecfffa;
+      color: #11645d;
+      font-weight: 900;
+    }
+
+    .stats {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .stat {
+      flex: 1;
+      padding: 13px 8px;
+      border-radius: 16px;
+      background: rgba(255,255,255,.75);
+      border: 1px solid rgba(12,60,122,.08);
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .stat-value {
+      margin-top: 3px;
+      color: var(--navy);
+      font-size: 18px;
+      font-weight: 900;
+    }
+
+    .footer {
+      margin: 15px 0 0;
+      text-align: center;
+      color: #8193a8;
+      font-size: 11px;
+    }
+
+    .spark {
+      animation: pop .4s ease;
+    }
+
+    @keyframes pop {
+      0% { transform: scale(.82); opacity: .2; }
+      70% { transform: scale(1.05); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="brand">
+      <div class="brand-mark">試</div>
+      <span>AI試作所</span>
+    </div>
+
+    <section class="card">
+      <p class="eyebrow">ONE GOOD DEED A DAY</p>
+      <h1>徳積みガチャ</h1>
+      <p class="lead">
+        今日やる一善を、ガチャに任せてみよう。<br />
+        小さな行動から、ゆるく徳を積む。
+      </p>
+
+      <div class="lottery">
+        <div class="before" id="before">
+          <div class="emoji">🙏</div>
+          <p>今日の徳は、まだ決まっていません。</p>
+        </div>
+
+        <div class="result" id="result">
+          <div class="rarity" id="rarity">✨ 今日の徳</div>
+          <div class="mission-icon" id="missionIcon">🌱</div>
+          <div class="mission" id="mission"></div>
+          <div class="points" id="points"></div>
+        </div>
+      </div>
+
+      <button class="primary" id="drawButton">今日の徳を引く</button>
+      <button class="complete" id="completeButton">できた！ 徳を積む</button>
+      <div class="done" id="doneMessage">🎉 本日の徳、達成！</div>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-label">累計徳</div>
+          <div class="stat-value"><span id="totalPoints">0</span> 徳</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">達成日数</div>
+          <div class="stat-value"><span id="completedDays">0</span> 日</div>
+        </div>
+      </div>
+    </section>
+
+    <p class="footer">AI試作所 Prototype 001 / Ver.0.1</p>
+  </main>
+
+  <script>
+    const missions = [
+      { text: "店員さんに「ありがとう」と伝える", points: 3, icon: "😊" },
+      { text: "落ちているゴミを1つ拾う", points: 5, icon: "🧹" },
+      { text: "家族や友人にひとこと連絡する", points: 5, icon: "💬" },
+      { text: "誰かの良いところを1つ伝える", points: 7, icon: "🌟" },
+      { text: "使った場所をいつもより少しきれいにする", points: 4, icon: "✨" },
+      { text: "エレベーターやドアを誰かのために押さえる", points: 4, icon: "🚪" },
+      { text: "今日は人の話を最後まで聞く", points: 6, icon: "👂" },
+      { text: "困っている人がいたら一度声をかけてみる", points: 10, icon: "🤝" },
+      { text: "身近な人に感謝していることを1つ伝える", points: 8, icon: "💐" },
+      { text: "共有スペースを1か所きれいにする", points: 6, icon: "🫧" },
+      { text: "誰かに道や順番を譲る機会を探す", points: 5, icon: "➡️" },
+      { text: "今日一度は自分から明るく挨拶する", points: 3, icon: "👋" },
+      { text: "SNSで誰かの良い投稿に前向きな反応をする", points: 4, icon: "💙" },
+      { text: "不要なものを1つ手放して身の回りを整える", points: 3, icon: "📦" },
+      { text: "今日は悪口を言わない時間を意識して作る", points: 7, icon: "🤐" },
+      { text: "誰かのちょっとした仕事を1つ手伝う", points: 8, icon: "🛠️" },
+      { text: "買い物や食事で『いただきます』を意識する", points: 3, icon: "🍚" },
+      { text: "いつも支えてくれている人を1人思い出す", points: 3, icon: "💭" },
+      { text: "今日はひとつだけ丁寧にものを扱う", points: 4, icon: "👐" },
+      { text: "席や場所を必要そうな人に譲る機会を探す", points: 7, icon: "🪑" }
+    ];
+
+    const today = new Date().toLocaleDateString("sv-SE");
+    const storageKey = `toku-gacha-${today}`;
+
+    const before = document.getElementById("before");
+    const result = document.getElementById("result");
+    const mission = document.getElementById("mission");
+    const missionIcon = document.getElementById("missionIcon");
+    const points = document.getElementById("points");
+    const drawButton = document.getElementById("drawButton");
+    const completeButton = document.getElementById("completeButton");
+    const doneMessage = document.getElementById("doneMessage");
+    const totalPointsEl = document.getElementById("totalPoints");
+    const completedDaysEl = document.getElementById("completedDays");
+
+    let todaysMission = null;
+
+    function loadStats() {
+      const total = Number(localStorage.getItem("toku-total") || 0);
+      const days = Number(localStorage.getItem("toku-days") || 0);
+      totalPointsEl.textContent = total;
+      completedDaysEl.textContent = days;
+    }
+
+    function showMission(data) {
+      todaysMission = data;
+      before.style.display = "none";
+      result.style.display = "block";
+      result.classList.remove("spark");
+      void result.offsetWidth;
+      result.classList.add("spark");
+
+      mission.textContent = data.text;
+      missionIcon.textContent = data.icon;
+      points.textContent = `徳 +${data.points}`;
+
+      drawButton.style.display = "none";
+
+      if (data.completed) {
+        completeButton.style.display = "none";
+        doneMessage.style.display = "block";
+      } else {
+        completeButton.style.display = "block";
+        doneMessage.style.display = "none";
+      }
+    }
+
+    function drawMission() {
+      const index = Math.floor(Math.random() * missions.length);
+      const picked = { ...missions[index], completed: false };
+      localStorage.setItem(storageKey, JSON.stringify(picked));
+      showMission(picked);
+    }
+
+    function completeMission() {
+      if (!todaysMission || todaysMission.completed) return;
+
+      todaysMission.completed = true;
+      localStorage.setItem(storageKey, JSON.stringify(todaysMission));
+
+      const newTotal =
+        Number(localStorage.getItem("toku-total") || 0) + todaysMission.points;
+      const newDays =
+        Number(localStorage.getItem("toku-days") || 0) + 1;
+
+      localStorage.setItem("toku-total", newTotal);
+      localStorage.setItem("toku-days", newDays);
+
+      loadStats();
+      completeButton.style.display = "none";
+      doneMessage.style.display = "block";
+      doneMessage.classList.add("spark");
+    }
+
+    drawButton.addEventListener("click", drawMission);
+    completeButton.addEventListener("click", completeMission);
+
+    loadStats();
+
+    const saved = localStorage.getItem(storageKey);
+    if (saved) {
+      showMission(JSON.parse(saved));
+    }
+  </script>
+</body>
+</html>
